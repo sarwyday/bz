@@ -1,0 +1,666 @@
+import React, { useState, useEffect } from 'react';
+
+// --- ИКОНКИ (Inline SVG для независимости от библиотек) ---
+const Icons = {
+  Home: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>,
+  Book: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>,
+  Tools: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>,
+  SOS: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>,
+  Gamepad: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>,
+  ChevronDown: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/></svg>,
+  CheckCircle: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+};
+
+// --- ДАННЫЕ ПРОЕКТА ---
+
+const SCHEDULE_DATA = [
+  {
+    id: 1,
+    time: "09:45 – 10:50",
+    event: "Подъем, Зарядка, Завтрак",
+    level: "yellow", // Саппорт
+    hub: "Организационная помощь, контроль сборов младших групп.",
+    description: "Ведущие групп «привязаны» к комнатам со своими детьми. Возможна ротация. Разбудить значит убедиться, что ребенок встал, умылся, пошел на зарядку.",
+    proTip: "Сами проявляем активность, зарядка «шуточная» - либо сюжетная, либо флешмоб-танец, «включаем» скучающих детей.",
+    tasks: ["Разбудить детей вежливо и уважительно", "Убедиться, что ребенок умылся", "Посчитать детей своей группы на зарядке", "Написать в чат, если кого-то нет"]
+  },
+  {
+    id: 2,
+    time: "10:50 – 12:40",
+    event: "Утренний общий сбор (ОС)",
+    level: "red", // Босс-файт
+    hub: "Работа с командой: дисциплина, мотивация капитана, цензура идей.",
+    description: "Есть стандартный сценарий: приветствие, вручение чупа-чупсов за активность, мамбы за чистоту. Рубрики от команд, распределение дел.",
+    proTip: "С вечера назначается роль «Первый после завтрака» — взрослый, который поест быстрее всех (без очереди) и пойдет в место ОС следить за порядком. Проводи цензуру идей (без мата и пошлостей).",
+    tasks: ["Помогать с дисциплиной", "Следить, чтобы дети не сидели в телефонах", "Вовлекать в обсуждение и распределение дел", "Помогать капитану"]
+  },
+  {
+    id: 3,
+    time: "12:40 – 13:10",
+    event: "Проверка чистоты",
+    level: "yellow",
+    hub: "Быт: проверка мешков для белья, гигиена.",
+    description: "«Феи чистоты» проходят по комнатам, проверяют порядок и выставляют оценку на двери. Стирка – отдельный функционал.",
+    proTip: "Жестить не надо! Если очевидный бардак, можно дать время на исправление, либо поставить 4 (в редких случаях 3).",
+    tasks: ["Своевременно начать и закончить", "Взять грязное белье", "Загрузить в стиралку и вовремя вытащить"]
+  },
+  {
+    id: 4,
+    time: "13:10 – 14:40",
+    event: "Тренинг (утренний)",
+    level: "yellow",
+    hub: "Группа: наблюдения за детьми, помощь в правилах, проведение ПГшек.",
+    description: "Главный во время занятия – основной ведущий (ОВ). Стажер действует согласно плану занятия, выполняет ассистирующие функции.",
+    proTip: "Если ведущих >2, уместно иногда использовать время тренинга для отдыха (Зеленая зона). Об этом договориться с ОВ заранее (минимум с вечера)!",
+    tasks: ["Подготовить материалы", "Записывать модерации на флип-чарте", "Помогать с проблемным ребенком", "Провести разминку / ПГшку (по согласованию)"]
+  },
+  {
+    id: 5,
+    time: "14:40 – 15:00",
+    event: "Обед",
+    level: "green", // Чекпоинт
+    hub: "Время на «поесть и выдохнуть».",
+    description: "Время на себя, но важно не выключаться из контекста. Полезно последить за «своими» детьми.",
+    proTip: "Если ребенок один, подсядь к нему поболтать. НЕ уходи «в тусовку» к коллегам. Есть роль «Первый после обеда».",
+    tasks: ["Пообедать", "Проверить, включены ли дети в компании", "Отнести обед в изолятор (опционально)"]
+  },
+  {
+    id: 6,
+    time: "15:00 – 17:15",
+    event: "Свободное время (СВ)",
+    level: "red",
+    hub: "Твоя мастерская: прямая обязанность стажера — проводить игры или кружки.",
+    description: "ОВ рассчитывают отдохнуть, поэтому от стажеров ожидается включенность. Базовые активности: мастерские (бисер, глина), цех (лобзик), спорт.",
+    proTip: "Стань «Погонялой» - тем, кто мягко зазывает на активности тех, кто залипает в номере/телефоне. Полностью самостоятельно организуй активность!",
+    tasks: ["Подготовить столы и материалы", "Ярко объявить активность на ОС", "Вовремя начать собирать вещи", "Убрать мусор (привлекай детей за баллы)"]
+  },
+  {
+    id: 7,
+    time: "20:00 – 21:00",
+    event: "Вечерний ОС (БИ)",
+    level: "red",
+    hub: "Большая Игра: максимальная включенность в работу команды БИ.",
+    description: "Стандартный сценарий – командам дается задание, время на подготовку и презентация. Цель – сплочение команды.",
+    proTip: "Не работай за команду! Где-то предложи идею, где-то дай придумать самим. Уделяй внимание «отваливающимся» детям.",
+    tasks: ["Чутко модерировать процесс", "Хвалить и подбадривать", "Следить за таймингом", "Вспомнить 'Язык АБ'"]
+  },
+  {
+    id: 8,
+    time: "22:00 – ...",
+    event: "Отбой и ночное дежурство",
+    level: "red",
+    hub: "Тишина: контроль правил после отбоя.",
+    description: "Главное правило – после отбоя все дети находятся в своих комнатах и готовятся ко сну (нет строгого правила, что свет выключен).",
+    proTip: "Дежурные должны демонстрировать свое присутствие, делать обходы и реагировать на шумное поведение.",
+    tasks: ["Проверить, что дети помылись и почистили зубы", "Проверить экранное время", "Почитать сказку на ночь", "Патрулировать территорию"]
+  }
+];
+
+const GLOSSARY = [
+  { term: "Большая игра (БИ)", def: "Неотъемлемая часть наших смен, посвящена теме смены. Стажер прикреплен к команде, состоящей из детей всех групп." },
+  { term: "Общий сбор (ОС)", def: "Время, когда вся смена собирается вместе для обсуждения актуальных вопросов и проведения БИ." },
+  { term: "Ромашка", def: "Игра. На лепестках написаны позитивные качества. Ребенок вручает лепесток представителю противоположного пола за проявление этого качества." },
+  { term: "Тайный друг", def: "Каждый участник (и взрослые) вытягивает имя того, кого будет тайно оберегать и радовать до конца смены." },
+  { term: "Свободное время (СВ)", def: "Время после обеда/ужина. Дети выбирают занятие. Стажер берет ответственность на себя (мастерские, спорт)." },
+  { term: "Основной ведущий (ОВ)", def: "Квалифицированный психолог, ведущий тренинговой группы. Отвечает за программу и коммуникацию с родителями." },
+  { term: "Психогимнастика (ПГшка)", def: "Психологические игры и разминки на группе. Отличный способ для стажера проявить себя." }
+];
+
+const RED_FLAGS = [
+  "Панибратство с детьми и фамильярность с коллегами.",
+  "Намеренное искажение информации, интриги, «крыс-клубы» и сплетни.",
+  "Повышение голоса, раздражение, использование ненормативной лексики.",
+  "Курение, алкоголь на территории базы.",
+  "Игнорирование рекомендаций отдохнуть и обратной связи коллег.",
+  "Скрывать от руководства проблемы и конфликты."
+];
+
+const ADULT_POSITION = {
+  do: ["Держит дистанцию", "Разделяет профессиональную и личную позиции", "Советуется с ребятами (особенно с подростками)", "Хвалит при всех, ругает наедине"],
+  dont: ["НЕ спасатель (делает за детей)", "НЕ панибрат (общается как с ровесниками)", "НЕ надзиратель (авторитарный режим)", "НЕ спорит с напарником при детях"]
+};
+
+// --- КОМПОНЕНТЫ ---
+
+const ProgressBar = ({ value, label, colorClass }) => (
+  <div className="mb-4">
+    <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+      <span>{label}</span>
+      <span className={colorClass.text}>{value}%</span>
+    </div>
+    <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700">
+      <div 
+        className={`h-full ${colorClass.bg} transition-all duration-500 ease-out`} 
+        style={{ width: `${value}%` }}
+      ></div>
+    </div>
+  </div>
+);
+
+const Tooltip = ({ children, text }) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div 
+      className="relative flex items-center"
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+      onClick={() => setShow(!show)}
+    >
+      {children}
+      {show && (
+        <div className="absolute z-10 w-48 p-2 mt-1 text-xs text-white bg-slate-700 rounded-lg shadow-xl border border-slate-600 top-full left-1/2 -translate-x-1/2">
+          {text}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- ГЛАВНЫЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ ---
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('hub');
+  const [mana, setMana] = useState(100);
+  const [completedTasks, setCompletedTasks] = useState({});
+
+  // Игровая логика изменения "Маны"
+  const handleEventClick = (level) => {
+    setMana(prev => {
+      if (level === 'red') return Math.max(prev - 20, 0); // Хардкор тратит много маны
+      if (level === 'yellow') return Math.max(prev - 5, 0); // Саппорт тратит чуть-чуть
+      if (level === 'green') return Math.min(prev + 30, 100); // Чекпоинт восстанавливает
+      return prev;
+    });
+  };
+
+  const toggleTask = (taskId) => {
+    setCompletedTasks(prev => ({...prev, [taskId]: !prev[taskId]}));
+  };
+
+  // --- ВЬЮХИ ---
+
+  const HubView = () => (
+    <div className="space-y-6 animate-in fade-in zoom-in duration-300">
+      <div className="bg-gradient-to-br from-indigo-900 to-purple-900 p-6 rounded-2xl border border-indigo-700/50 shadow-lg relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-4 opacity-20">
+          <Icons.Gamepad />
+        </div>
+        <h1 className="text-3xl font-black text-white mb-2 tracking-tight">Добро пожаловать, Стажер!</h1>
+        <p className="text-indigo-200 text-sm leading-relaxed mb-6">
+          Это твоя цифровая база знаний и панель управления сменой «АБ». 
+          Следи за маной, проходи квесты в расписании и прокачивай профессиональные скиллы.
+        </p>
+        
+        <div className="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 backdrop-blur-sm">
+          <ProgressBar 
+            value={mana} 
+            label="Твоя Мана (Энергия)" 
+            colorClass={{bg: mana > 50 ? 'bg-emerald-500' : mana > 20 ? 'bg-yellow-500' : 'bg-rose-500', text: 'text-white'}} 
+          />
+          <p className="text-xs text-slate-400 mt-2 text-center">
+            {mana <= 20 ? "⚠️ Срочно нужен зеленый чекпоинт (обед/ужин)!" : 
+             mana < 100 ? "Ты в рабочем потоке. Так держать!" : 
+             "Энергия на максимуме. Готов к красным босс-файтам!"}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <button onClick={() => setActiveTab('schedule')} className="flex flex-col items-center justify-center p-6 bg-slate-800 rounded-2xl border border-slate-700 hover:border-cyan-500 transition-colors">
+          <div className="w-12 h-12 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3">
+            <Icons.Book />
+          </div>
+          <span className="font-bold text-slate-200">Квесты Дня</span>
+        </button>
+        <button onClick={() => setActiveTab('tools')} className="flex flex-col items-center justify-center p-6 bg-slate-800 rounded-2xl border border-slate-700 hover:border-purple-500 transition-colors">
+          <div className="w-12 h-12 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center mb-3">
+            <Icons.Tools />
+          </div>
+          <span className="font-bold text-slate-200">Инструменты</span>
+        </button>
+      </div>
+
+      <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+        <h3 className="font-bold text-lg mb-3 flex items-center text-rose-400">
+          <Icons.SOS /> <span className="ml-2">Быстрая помощь</span>
+        </h3>
+        <p className="text-sm text-slate-400 mb-4">Чувствуешь, что мана на нуле? Раздражают дети? Устал?</p>
+        <button 
+          onClick={() => setActiveTab('sos')}
+          className="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-bold transition shadow-lg shadow-rose-900/20"
+        >
+          Активировать протокол SOS
+        </button>
+      </div>
+    </div>
+  );
+
+  const ScheduleView = () => {
+    const [expandedId, setExpandedId] = useState(null);
+
+    return (
+      <div className="space-y-4 animate-in fade-in duration-300">
+        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 sticky top-0 z-20 shadow-md">
+          <h2 className="text-xl font-black text-white flex justify-between items-center">
+            Карта Расписания
+            <span className="text-xs font-normal px-2 py-1 bg-slate-700 rounded-md text-cyan-300">Мана: {mana}</span>
+          </h2>
+          <div className="flex gap-2 mt-3 text-xs">
+            <Tooltip text="Босс-файт! Максимум инициативы. Тратит ману."><span className="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 cursor-help">🔴 Хардкор</span></Tooltip>
+            <Tooltip text="Поддерживающая роль. Следим за бытом."><span className="px-2 py-1 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 cursor-help">🟡 Саппорт</span></Tooltip>
+            <Tooltip text="Чекпоинт! Время на себя. Восстанавливает ману."><span className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-help">🟢 Ресурс</span></Tooltip>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {SCHEDULE_DATA.map(item => {
+            const isExpanded = expandedId === item.id;
+            const bgBorder = item.level === 'red' ? 'border-rose-500/50' : item.level === 'yellow' ? 'border-yellow-500/50' : 'border-emerald-500/50';
+            const iconBg = item.level === 'red' ? 'bg-rose-500' : item.level === 'yellow' ? 'bg-yellow-500' : 'bg-emerald-500';
+
+            return (
+              <div key={item.id} className={`bg-slate-800 rounded-xl border ${bgBorder} overflow-hidden transition-all`}>
+                <div 
+                  className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-700/50"
+                  onClick={() => {
+                    setExpandedId(isExpanded ? null : item.id);
+                    if (!isExpanded) handleEventClick(item.level);
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-3 h-3 rounded-full ${iconBg} shadow-[0_0_8px_currentColor]`}></div>
+                    <div>
+                      <div className="text-xs text-slate-400 font-mono">{item.time}</div>
+                      <div className="font-bold text-slate-200">{item.event}</div>
+                    </div>
+                  </div>
+                  <div className={`transform transition-transform ${isExpanded ? 'rotate-180' : ''} text-slate-500`}>
+                    <Icons.ChevronDown />
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="p-4 pt-0 border-t border-slate-700 bg-slate-900/30">
+                    <p className="text-sm text-cyan-200 mt-3 font-medium mb-2">🎯 Фокус: {item.hub}</p>
+                    <p className="text-sm text-slate-300 mb-4">{item.description}</p>
+                    
+                    <div className="bg-indigo-900/30 border border-indigo-500/30 p-3 rounded-lg mb-4">
+                      <p className="text-xs text-indigo-300 font-bold uppercase mb-1 flex items-center gap-1">
+                        <Icons.Tools /> Как стать профи:
+                      </p>
+                      <p className="text-sm text-indigo-100">{item.proTip}</p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs text-slate-400 font-bold uppercase">Чек-лист задач:</p>
+                      {item.tasks.map((task, idx) => {
+                        const taskId = `${item.id}-${idx}`;
+                        const isChecked = completedTasks[taskId];
+                        return (
+                          <label key={taskId} className={`flex items-start gap-3 p-2 rounded-lg border ${isChecked ? 'bg-emerald-900/20 border-emerald-700/30 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-300'} cursor-pointer transition-colors`}>
+                            <input 
+                              type="checkbox" 
+                              checked={!!isChecked}
+                              onChange={() => toggleTask(taskId)}
+                              className="mt-1 w-4 h-4 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 bg-slate-700"
+                            />
+                            <span className="text-sm">{task}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    
+                    {(item.event.includes('БИ') || item.event.includes('Свободное время')) && (
+                       <button onClick={() => setActiveTab('base')} className="mt-4 text-xs text-cyan-400 hover:text-cyan-300 underline underline-offset-4">
+                         → Повторить термины в Глоссарии (Язык АБ)
+                       </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const BaseView = () => {
+    const [search, setSearch] = useState('');
+    const filteredGlossary = GLOSSARY.filter(item => item.term.toLowerCase().includes(search.toLowerCase()) || item.def.toLowerCase().includes(search.toLowerCase()));
+
+    return (
+      <div className="space-y-6 animate-in fade-in duration-300">
+        <h2 className="text-2xl font-black text-white">База Знаний</h2>
+        
+        {/* О Компании */}
+        <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+          <h3 className="font-bold text-lg text-cyan-400 mb-2">О компании «АБ»</h3>
+          <p className="text-sm text-slate-300 mb-4">Архитектура Будущего — это команда профессионалов, создающая целостную развивающую среду для детей и подростков.</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Наши 5 ценностей:</p>
+          <div className="flex flex-wrap gap-2">
+            {["Созидание", "Развитие", "Команда", "Уважение и Профессионализм", "Инициатива и Ответственность"].map(val => (
+              <span key={val} className="px-3 py-1 bg-slate-700 rounded-full text-xs font-medium text-slate-200">{val}</span>
+            ))}
+          </div>
+        </section>
+
+        {/* Оргструктура */}
+        <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+          <h3 className="font-bold text-lg text-purple-400 mb-4">Оргструктура Смены</h3>
+          <div className="space-y-3 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-600 before:to-transparent">
+            <div className="relative flex items-center justify-center">
+              <div className="bg-purple-900/50 border border-purple-500/50 px-4 py-2 rounded-xl text-center z-10 w-full max-w-xs">
+                <span className="block text-xs text-purple-300 font-bold uppercase mb-1">Верхний уровень</span>
+                <span className="font-bold text-white">Руководитель смены</span>
+                <span className="block text-xs text-slate-400 mt-1">Ответственность за всех. Решения по ЧП.</span>
+              </div>
+            </div>
+            <div className="relative flex items-center justify-center">
+              <div className="bg-indigo-900/50 border border-indigo-500/50 px-4 py-2 rounded-xl text-center z-10 w-full max-w-xs">
+                <span className="block text-xs text-indigo-300 font-bold uppercase mb-1">Средний уровень</span>
+                <span className="font-bold text-white">Основные Ведущие (ОВ)</span>
+                <span className="block text-xs text-slate-400 mt-1">Ответственность за группу. Программа тренинга.</span>
+                <span className="block text-xs text-emerald-400 mt-1 font-bold">Общаются с родителями</span>
+              </div>
+            </div>
+            <div className="relative flex items-center justify-center">
+              <div className="bg-rose-900/50 border border-rose-500/50 px-4 py-2 rounded-xl text-center z-10 w-full max-w-xs shadow-[0_0_15px_rgba(225,29,72,0.2)]">
+                <span className="block text-xs text-rose-300 font-bold uppercase mb-1">Нижний уровень (Ты)</span>
+                <span className="font-bold text-white">Стажеры, Вторые ведущие</span>
+                <span className="block text-xs text-slate-400 mt-1">Разделяют ответственность. Помогают ОВ.</span>
+                <span className="block text-xs text-rose-400 mt-1 font-bold underline decoration-rose-500/50 decoration-wavy">НЕ общаются с родителями!</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Глоссарий */}
+        <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+          <h3 className="font-bold text-lg text-emerald-400 mb-4">Глоссарий (Язык АБ)</h3>
+          <input 
+            type="text" 
+            placeholder="Поиск термина..." 
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2 mb-4 text-sm text-white focus:outline-none focus:border-emerald-500"
+          />
+          <div className="space-y-3">
+            {filteredGlossary.map((g, idx) => (
+              <div key={idx} className="p-3 bg-slate-900/50 rounded-lg border border-slate-700">
+                <h4 className="font-bold text-slate-200">{g.term}</h4>
+                <p className="text-sm text-slate-400 mt-1">{g.def}</p>
+              </div>
+            ))}
+            {filteredGlossary.length === 0 && <p className="text-slate-500 text-sm text-center">Ничего не найдено</p>}
+          </div>
+        </section>
+      </div>
+    );
+  };
+
+  const ToolsView = () => (
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <h2 className="text-2xl font-black text-white">Проф. Инструменты</h2>
+
+      <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+        <h3 className="font-bold text-lg text-cyan-400 mb-3">Дисциплина и вовлечение</h3>
+        <ul className="space-y-3">
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 text-cyan-400"><Icons.CheckCircle /></span>
+            <div>
+              <p className="font-bold text-slate-200">«Закон правой руки»</p>
+              <p className="text-sm text-slate-400">Сигнал к тишине. Если человек поднимает правую руку — все замолкают и слушают.</p>
+            </div>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 text-cyan-400"><Icons.CheckCircle /></span>
+            <div>
+              <p className="font-bold text-slate-200">Прием «Кто меня слышит...»</p>
+              <p className="text-sm text-slate-400">Не перекрикивай. Скажи негромко: «Отряд, кто меня слышит, поднимите руку и скажите 'А'». Работает цепная реакция.</p>
+            </div>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="mt-0.5 text-cyan-400"><Icons.CheckCircle /></span>
+            <div>
+              <p className="font-bold text-slate-200">«Закон 00» и «Зелень»</p>
+              <p className="text-sm text-slate-400">00 - Уважение ко времени, начинаем точно в срок. Зелень - не ломать ветки, беречь природу.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+        <h3 className="font-bold text-lg text-emerald-400 mb-3">Позиция Взрослого</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-emerald-900/20 p-3 rounded-xl border border-emerald-800">
+            <p className="font-bold text-emerald-400 mb-2 text-sm text-center">НАДО (Быть)</p>
+            <ul className="text-xs text-slate-300 space-y-2 list-disc pl-4 marker:text-emerald-500">
+              {ADULT_POSITION.do.map((item, i) => <li key={i}>{item}</li>)}
+            </ul>
+          </div>
+          <div className="bg-rose-900/20 p-3 rounded-xl border border-rose-800">
+            <p className="font-bold text-rose-400 mb-2 text-sm text-center">НЕЛЬЗЯ (Рэд флаги 🚩)</p>
+            <ul className="text-xs text-slate-300 space-y-2 list-disc pl-4 marker:text-rose-500">
+              {ADULT_POSITION.dont.map((item, i) => <li key={i}>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-slate-800 p-5 rounded-2xl border border-rose-900">
+        <h3 className="font-bold text-lg text-rose-400 mb-3 flex items-center">
+          🚩 Рэд Флаги (Критичные ошибки)
+        </h3>
+        <div className="flex flex-col gap-2">
+          {RED_FLAGS.map((flag, i) => (
+            <div key={i} className="px-3 py-2 bg-rose-500/10 border-l-2 border-rose-500 text-sm text-slate-300">
+              {flag}
+            </div>
+          ))}
+        </div>
+      </section>
+
+    </div>
+  );
+
+  const SOSView = () => {
+    const [msgStep1, setMsgStep1] = useState('');
+    const [msgStep2, setMsgStep2] = useState('');
+    
+    return (
+      <div className="space-y-6 animate-in fade-in duration-300">
+        <h2 className="text-2xl font-black text-rose-500 flex items-center gap-2">
+          <Icons.SOS /> SOS-Блок
+        </h2>
+        <p className="text-sm text-slate-400">Саморегуляция и работа с напряжением.</p>
+
+        <section className="bg-slate-800 p-5 rounded-2xl border border-rose-700/50 shadow-[0_0_20px_rgba(225,29,72,0.1)]">
+          <h3 className="font-bold text-lg text-white mb-4">Чек-лист усталости</h3>
+          <p className="text-xs text-slate-400 mb-3">Отметь, если замечаешь за собой:</p>
+          <div className="space-y-2 mb-4">
+            {["Начинают раздражать дети", "Чувствуешь, что заболеваешь", "Часто меняется настроение (хочется плакать)", "Срываешься на коллег", "Пропало внимание"].map((item, i) => (
+               <label key={i} className="flex items-center gap-3 p-2 rounded bg-slate-900/50 border border-slate-700 cursor-pointer hover:bg-slate-700 transition">
+                 <input type="checkbox" className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-rose-500 focus:ring-rose-500" />
+                 <span className="text-sm text-slate-300">{item}</span>
+               </label>
+            ))}
+          </div>
+          
+          <div className="bg-emerald-900/30 border border-emerald-700 p-4 rounded-xl">
+            <h4 className="font-bold text-emerald-400 text-sm mb-2">Что делать? (Аптечка ресурса)</h4>
+            <ul className="text-sm text-slate-300 space-y-2">
+              <li>💧 <strong>Устал — помойся.</strong> (Главный совет опытных сотрудников).</li>
+              <li>💤 <strong>Отпросись.</strong> Подойди к наставнику/ОВ и попроси время поспать или побыть в тишине.</li>
+              <li>☕ <strong>Ритуал.</strong> Вспомни, что помогает тебе вернуться в ресурс (кофе, музыка, 15 минут один).</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+          <h3 className="font-bold text-lg text-cyan-400 mb-2">Формула «Я-послания»</h3>
+          <p className="text-sm text-slate-400 mb-4">Как сказать о проблеме без обвинений (снижает конфликтность).</p>
+          
+          <div className="space-y-4">
+            <div className="p-3 bg-slate-900 rounded-lg">
+              <span className="text-xs text-slate-500 font-bold uppercase">Шаг 1. Факт (Когда...)</span>
+              <input type="text" placeholder="Например: Когда на меня кричат..." onChange={e=>setMsgStep1(e.target.value)} className="mt-1 w-full bg-transparent border-b border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500 pb-1" />
+            </div>
+            <div className="p-3 bg-slate-900 rounded-lg">
+              <span className="text-xs text-slate-500 font-bold uppercase">Шаг 2. Чувство (Я чувствую...)</span>
+              <input type="text" placeholder="Например: Я обижаюсь / злюсь..." onChange={e=>setMsgStep2(e.target.value)} className="mt-1 w-full bg-transparent border-b border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500 pb-1" />
+            </div>
+            
+            <div className="p-4 bg-cyan-900/20 border border-cyan-800 rounded-xl mt-4">
+              <p className="text-xs text-cyan-500 font-bold uppercase mb-1">Готовое послание:</p>
+              <p className="text-sm text-cyan-100 italic">
+                "{msgStep1 || '[Ситуация]'}, {msgStep2 || '[Мое чувство]'}, мне бы хотелось решить это иначе, потому что для меня важно взаимоуважение."
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  };
+
+  const QuizView = () => {
+    const questions = [
+      { q: "В какой цвет окрашены блоки расписания с максимальной ответственностью (Босс-файты)?", opts: ["Зеленый", "Желтый", "Красный"], ans: 2 },
+      { q: "Имеет ли право стажер (нижний уровень) общаться с родителями?", opts: ["Да, всегда", "Только с разрешения ОВ", "Нет, это задача ОВ и Руководителя"], ans: 2 },
+      { q: "Что означает поднятая правая рука вожатого?", opts: ["Голосование", "Сигнал к тишине", "Начало зарядки"], ans: 1 },
+      { q: "Кто такой 'Погоняло' в свободное время (СВ)?", opts: ["Тот, кто мягко зазывает залипающих в телефонах детей на активности", "Дежурный по столовой", "Ребенок-капитан команды"], ans: 0 },
+      { q: "Главный совет бывалых сотрудников в чек-листе усталости:", opts: ["Выпей энергетик", "Устал — помойся", "Терпи до конца смены"], ans: 1 }
+    ];
+
+    const [currentQ, setCurrentQ] = useState(0);
+    const [score, setScore] = useState(0);
+    const [showRes, setShowRes] = useState(false);
+
+    const handleAns = (idx) => {
+      if (idx === questions[currentQ].ans) setScore(score + 1);
+      if (currentQ + 1 < questions.length) {
+        setCurrentQ(currentQ + 1);
+      } else {
+        setShowRes(true);
+      }
+    };
+
+    const reset = () => { setCurrentQ(0); setScore(0); setShowRes(false); };
+
+    return (
+      <div className="space-y-6 animate-in fade-in duration-300">
+        <h2 className="text-2xl font-black text-white">Проверь себя</h2>
+        
+        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700">
+          {!showRes ? (
+            <>
+              <div className="flex justify-between items-center mb-6">
+                <span className="text-sm font-bold text-slate-400 uppercase">Вопрос {currentQ + 1} / {questions.length}</span>
+                <div className="w-1/2 bg-slate-900 rounded-full h-2">
+                  <div className="bg-purple-500 h-full rounded-full transition-all" style={{width: `${((currentQ)/questions.length)*100}%`}}></div>
+                </div>
+              </div>
+              <h3 className="text-lg font-bold text-white mb-6 leading-snug">{questions[currentQ].q}</h3>
+              <div className="space-y-3">
+                {questions[currentQ].opts.map((opt, idx) => (
+                  <button 
+                    key={idx} 
+                    onClick={() => handleAns(idx)}
+                    className="w-full text-left p-4 rounded-xl bg-slate-900/50 hover:bg-slate-700 border border-slate-600 hover:border-purple-500 text-sm text-slate-200 transition"
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-6">
+              <div className="w-20 h-20 mx-auto bg-purple-900/30 rounded-full flex items-center justify-center mb-4">
+                <span className="text-3xl">🏆</span>
+              </div>
+              <h3 className="text-2xl font-black text-white mb-2">Результат: {score} из {questions.length}</h3>
+              <p className="text-slate-400 mb-6">
+                {score === 5 ? "Ты готов к смене на 10 баллов! Идеальное знание базы." : 
+                 score >= 3 ? "Хороший результат, но стоит еще раз заглянуть в Глоссарий и Инструменты." : 
+                 "Пока маловато. Перечитай Базу Знаний, чтобы не завалить босс-файты!"}
+              </p>
+              <button onClick={reset} className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold transition">
+                Пройти заново
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // --- ОСНОВНАЯ ВЕРСТКА ---
+
+  const renderContent = () => {
+    switch(activeTab) {
+      case 'hub': return <HubView />;
+      case 'schedule': return <ScheduleView />;
+      case 'base': return <BaseView />;
+      case 'tools': return <ToolsView />;
+      case 'sos': return <SOSView />;
+      case 'quiz': return <QuizView />;
+      default: return <HubView />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 font-sans text-slate-200 selection:bg-cyan-500/30 pb-24">
+      {/* Шапка (Header) */}
+      <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('hub')}>
+             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-500 flex items-center justify-center text-white font-black text-sm">
+               АБ
+             </div>
+             <span className="font-bold tracking-tight text-white">Стажер.Hub</span>
+          </div>
+          {/* Мини-индикатор маны для шапки */}
+          {activeTab !== 'hub' && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 font-bold uppercase">Мана</span>
+              <div className="w-16 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div className={`h-full ${mana > 50 ? 'bg-emerald-500' : mana > 20 ? 'bg-yellow-500' : 'bg-rose-500'}`} style={{width: `${mana}%`}}></div>
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Контент */}
+      <main className="max-w-md mx-auto p-4">
+        {renderContent()}
+      </main>
+
+      {/* Нижняя навигация (Tab Bar) */}
+      <nav className="fixed bottom-0 w-full z-30 bg-slate-900/90 backdrop-blur-lg border-t border-slate-800 pb-safe">
+        <div className="max-w-md mx-auto flex justify-around p-2">
+          <button onClick={() => setActiveTab('hub')} className={`p-2 flex flex-col items-center gap-1 transition ${activeTab === 'hub' ? 'text-cyan-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Icons.Home />
+            <span className="text-[10px] font-medium">Главная</span>
+          </button>
+          <button onClick={() => setActiveTab('schedule')} className={`p-2 flex flex-col items-center gap-1 transition ${activeTab === 'schedule' ? 'text-cyan-400' : 'text-slate-500 hover:text-slate-300'}`}>
+             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span className="text-[10px] font-medium">Квесты</span>
+          </button>
+          <button onClick={() => setActiveTab('base')} className={`p-2 flex flex-col items-center gap-1 transition ${activeTab === 'base' ? 'text-cyan-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Icons.Book />
+            <span className="text-[10px] font-medium">База</span>
+          </button>
+          <button onClick={() => setActiveTab('tools')} className={`p-2 flex flex-col items-center gap-1 transition ${activeTab === 'tools' ? 'text-cyan-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Icons.Tools />
+            <span className="text-[10px] font-medium">Скиллы</span>
+          </button>
+          <button onClick={() => setActiveTab('quiz')} className={`p-2 flex flex-col items-center gap-1 transition ${activeTab === 'quiz' ? 'text-cyan-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Icons.Gamepad />
+            <span className="text-[10px] font-medium">Тест</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  );
+}
